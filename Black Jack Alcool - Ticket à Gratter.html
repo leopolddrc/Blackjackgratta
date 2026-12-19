@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Black Jack Alcool - Ticket à Gratter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       STYLE GLOBAL & AMBIANCE TABLE DE CASINO
+       ========================================================================== */
+    :root {
+      --gold-light: #fef08a;
+      --gold-main: #eab308;
+      --gold-dark: #a16207;
+      --felt-center: #116b3e;
+      --felt-mid: #0a4728;
+      --felt-edge: #052616;
+      --wood-light: #7c2d12;
+      --wood-dark: #3b1206;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+      /* Fond table de casino texturé avec projecteur central */
+      background-color: #04170d;
+      background-image:
+        radial-gradient(circle at 50% 30%, rgba(22, 163, 74, 0.22) 0%, rgba(5, 38, 22, 0.85) 55%, #020c07 100%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 4px);
+      overflow-x: hidden;
+    }
+
+    /* Titre style Black Jack */
+    .font-blackjack {
+      font-family: 'Cinzel Decorative', serif;
+    }
+
+    /* ==========================================================================
+       LE TICKET ILLIKO BLACK JACK
+       ========================================================================== */
+    .ticket-outer {
+      position: relative;
+      background: linear-gradient(145deg, #1a0b12 0%, #0d2b1c 35%, #093d23 65%, #1c1008 100%);
+      border: 3px solid #ca8a04;
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.75),
+        0 0 0 1px rgba(254, 240, 138, 0.35) inset,
+        0 0 35px rgba(234, 179, 8, 0.18);
+      overflow: hidden;
+    }
+
+    /* Bandeau magenta/violet façon Illiko en haut */
+    .illiko-ribbon {
+      position: absolute;
+      top: -18px;
+      left: -25px;
+      width: 230px;
+      height: 76px;
+      background: linear-gradient(120deg, #db2777 0%, #9333ea 65%, #4f46e5 100%);
+      transform: rotate(-8deg);
+      border-bottom: 3px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 6px 20px rgba(219, 39, 119, 0.45);
+      z-index: 1;
+    }
+
+    /* Tapis vert intérieur du ticket avec arc de cercle */
+    .ticket-felt {
+      position: relative;
+      background:
+        radial-gradient(ellipse at 50% 15%, #1c8c53 0%, #0f5c35 50%, #07331d 100%);
+      border-top: 2px solid rgba(254, 240, 138, 0.3);
+      border-bottom: 10px solid #6b240c;
+      box-shadow:
+        inset 0 12px 30px rgba(0, 0, 0, 0.55),
+        inset 0 -8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Ligne dorée courbée de table de Blackjack */
+    .felt-arc {
+      position: absolute;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120%;
+      height: 240px;
+      border: 2px solid rgba(254, 240, 138, 0.22);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .felt-arc-inner {
+      position: absolute;
+      top: -155px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 95%;
+      height: 240px;
+      border: 1px dashed rgba(254, 240, 138, 0.16);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    /* Effet texte métallique or/argent pour BLACK JACK */
+    .bj-title {
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 45%, #cbd5e1 55%, #f8fafc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 0 #713f12) drop-shadow(0 0 12px rgba(250, 204, 21, 0.45));
+    }
+
+    /* ==========================================================================
+       ZONES À GRATTER (CANVAS + CONTENU SOUS-JACENT)
+       ========================================================================== */
+    .scratch-zone {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      background: linear-gradient(160deg, #fffbeb 0%, #fef3c7 100%);
+      border: 2px solid #d97706;
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.45),
+        inset 0 2px 6px rgba(180, 83, 9, 0.25);
+      touch-action: none;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .scratch-zone.locked {
+      opacity: 0.7;
+      pointer-events: none;
+      filter: grayscale(0.35);
+    }
+
+    .scratch-zone.is-winner {
+      border-color: #4ade80;
+      box-shadow:
+        0 0 22px rgba(74, 222, 128, 0.65),
+        0 8px 18px rgba(0, 0, 0, 0.5);
+      animation: winnerPulse 1.4s ease-in-out infinite;
+    }
+
+    .scratch-zone.is-blackjack {
+      border-color: #facc15;
+      box-shadow:
+        0 0 28px rgba(250, 204, 21, 0.85),
+        0 8px 20px rgba(0, 0, 0, 0.6);
+      animation: bjPulse 1s ease-in-out infinite;
+    }
+
+    .scratch-zone.is-loser {
+      border-color: #94a3b8;
+      opacity: 0.82;
+    }
+
+    .scratch-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      cursor: crosshair;
+      touch-action: none;
+      transition: opacity 0.45s ease;
+    }
+
+    .scratch-canvas.revealed {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Petites cartes décoratives sous la zone grattée */
+    .mini-card-badge {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Jeton de casino décoratif */
+    .casino-chip {
+      border-radius: 9999px;
+      border: 3px dashed rgba(255, 255, 255, 0.8);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 3px rgba(0,0,0,0.2);
+    }
+
+    /* Boutons de mise */
+    .bet-pill {
+      transition: all 0.18s ease;
+    }
+    .bet-pill.active {
+      background: linear-gradient(135deg, #facc15 0%, #ca8a04 100%);
+      color: #111827;
+      border-color: #fef08a;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(234, 179, 8, 0.4);
+    }
+
+    /* Particules de grattage */
+    .scratch-spark {
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Animations */
+    @keyframes winnerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    @keyframes bjPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 24px rgba(250, 204, 21, 0.8); }
+      50% { transform: scale(1.05); box-shadow: 0 0 38px rgba(250, 204, 21, 1); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Code-barres décoratif en bas du ticket */
+    .fake-barcode {
+      background: repeating-linear-gradient(
+        90deg,
+        #111827 0px, #111827 2px,
+        transparent 2px, transparent 4px,
+        #111827 4px, #111827 5px,
+        transparent 5px, transparent 8px,
+        #111827 8px, #111827 11px,
+        transparent 11px, transparent 13px
+      );
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-5">
+
+  <!-- ====================================================================== -->
+  <!-- BARRE SUPÉRIEURE : BILAN & CONTRÔLES                                   -->
+  <!-- ====================================================================== -->
+  <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 mb-4 bg-black/50 backdrop-blur-md border border-yellow-500/30 rounded-2xl px-4 py-3 shadow-xl">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-600 flex items-center justify-center text-xl shadow-lg">
+        🃏
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-yellow-400 uppercase leading-tight">Black Jack Alcool</h1>
+        <p class="text-[11px] sm:text-xs text-emerald-200/80">Édition Grattage • Test Standalone</p>
+      </div>
+    </div>
+
+    <!-- Bilan en direct -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div id="balance-box" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-slate-600 bg-slate-800/80 transition-colors">
+        <span id="balance-label" class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Équilibre</span>
+        <span id="balance-value" class="text-lg font-black text-white">0 🍺</span>
+      </div>
+
+      <button id="toggle-total-btn" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600/80 hover:bg-emerald-500 text-white border border-emerald-400/40 transition cursor-pointer" title="Cumuler le bilan entre les tickets">
+        Total : ON
+      </button>
+
+      <button id="reset-balance-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm transition cursor-pointer" title="Remettre le bilan à zéro">
+        🔄
+      </button>
+
+      <button id="sound-toggle-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm transition cursor-pointer" title="Activer/Couper les sons">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- CONTENEUR PRINCIPAL : MISE + TICKET À GRATTER                          -->
+  <!-- ====================================================================== -->
+  <main class="w-full max-w-4xl flex flex-col gap-4">
+
+    <!-- PANNEAU DE MISE (ACHAT DU TICKET) -->
+    <section id="bet-panel" class="w-full bg-black/55 backdrop-blur-md border border-yellow-500/35 rounded-2xl p-4 shadow-2xl">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        
+        <div class="w-full md:w-auto flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-yellow-300">🎟️ Prix du ticket (Mise en gorgées) :</span>
+            <span id="bet-tier-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">Ticket Classique</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button class="bet-pill px-4 py-2 rounded-xl bg-slate-800/90 border border-slate-600 font-extrabold text-sm text-white hover:border-yellow-400 cursor-pointer" data-bet="1">1 🍺</button>
+            <button class="bet-pill active px-4 py-2 rounded-xl bg-slate-800/90 border border-slate-600 font-extrabold text-sm text-white hover:border-yellow-400 cursor-pointer" data-bet="2">2 🍺</button>
+            <button class="bet-pill px-4 py-2 rounded-xl bg-slate-800/90 border border-slate-600 font-extrabold text-sm text-white hover:border-yellow-400 cursor-pointer" data-bet="3">3 🍺</button>
+            <button class="bet-pill px-4 py-2 rounded-xl bg-slate-800/90 border border-slate-600 font-extrabold text-sm text-white hover:border-yellow-400 cursor-pointer" data-bet="5">5 🍺</button>
+            <div class="flex items-center bg-slate-900/90 border border-slate-600 rounded-xl px-2.5 py-1.5 focus-within:border-yellow-400">
+              <input id="custom-bet-input" type="number" min="1" max="10" placeholder="Autre" class="w-16 bg-transparent text-white text-sm font-bold outline-none text-center">
+              <span class="text-xs text-slate-400 ml-1">max 10</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full md:w-auto flex items-center gap-2.5">
+          <button id="buy-ticket-btn" class="w-full md:w-auto px-7 py-3.5 rounded-xl font-black text-base tracking-wide text-slate-950 bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 hover:brightness-110 active:scale-95 transition shadow-lg shadow-yellow-500/30 cursor-pointer">
+            ACHETER LE TICKET (2 🍺)
+          </button>
+        </div>
+      </div>
+
+      <!-- Petit message d'info inline (remplace alert) -->
+      <div id="inline-toast" class="hidden mt-3 text-center text-xs font-bold px-3 py-2 rounded-xl bg-red-500/20 border border-red-400/50 text-red-200"></div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- LE TICKET À GRATTER BLACK JACK                                       -->
+    <!-- ==================================================================== -->
+    <section class="ticket-outer rounded-3xl w-full">
+      
+      <!-- Ruban Illiko en haut à gauche -->
+      <div class="illiko-ribbon flex items-end justify-center pb-2.5 pl-4">
+        <span class="font-extrabold italic text-white text-xl tracking-tight drop-shadow">🍀 illiko <span class="text-yellow-300 text-xs not-italic font-black">BAR</span></span>
+      </div>
+
+      <!-- Pastille Prix en haut à droite -->
+      <div class="absolute top-3 right-3 sm:top-4 sm:right-5 z-20 flex flex-col items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white text-indigo-950 border-4 border-yellow-400 shadow-xl">
+        <span id="ticket-price-badge" class="text-lg sm:text-xl font-black leading-none">2🍺</span>
+        <span class="text-[9px] font-extrabold uppercase tracking-tighter text-indigo-700">MISE</span>
+      </div>
+
+      <!-- EN-TÊTE DU TICKET -->
+      <div class="relative z-10 pt-5 pb-3 px-4 text-center">
+        <h2 class="font-blackjack bj-title text-3xl sm:text-5xl md:text-6xl font-black tracking-wider mt-3 sm:mt-1">
+          BLACK JACK
+        </h2>
+        <div class="inline-flex items-center gap-2 mt-1 px-4 py-1 rounded-full bg-black/60 border border-yellow-500/50 shadow-inner">
+          <span class="text-yellow-400 text-xs">✦</span>
+          <p class="text-xs sm:text-sm font-extrabold tracking-wide text-yellow-200 uppercase">
+            Distribuez jusqu'à <span id="max-prize-display" class="text-yellow-400 text-sm sm:text-base font-black">24 GORGÉES</span> !
+          </p>
+          <span class="text-yellow-400 text-xs">✦</span>
+        </div>
+      </div>
+
+      <!-- TAPIS VERT DE JEU -->
+      <div class="ticket-felt px-3 sm:px-6 pt-4 pb-6">
+        <div class="felt-arc"></div>
+        <div class="felt-arc-inner"></div>
+
+        <!-- Règles gauche / droite + Zone BANQUE au centre -->
+        <div class="relative z-10 grid grid-cols-1 md:grid-cols-3 items-center gap-4 mb-6">
+          
+          <!-- Règle gauche -->
+          <div class="order-2 md:order-1 text-center md:text-left bg-black/25 rounded-xl p-2.5 border border-white/10">
+            <p class="text-[11px] sm:text-xs leading-snug text-emerald-50 font-medium">
+              Si l'un de <strong class="text-yellow-300">vos jeux</strong> est <strong class="text-white">supérieur</strong> à celui de la <strong class="text-yellow-300">BANQUE</strong>, vous distribuez le gain associé.
+            </p>
+          </div>
+
+          <!-- ZONE BANQUE À GRATTER -->
+          <div class="order-1 md:order-2 flex flex-col items-center">
+            <div class="flex items-center gap-2 mb-1.5">
+              <div class="casino-chip w-5 h-5 bg-red-600"></div>
+              <span class="text-xs font-black uppercase tracking-widest text-yellow-300 drop-shadow">LA BANQUE</span>
+              <div class="casino-chip w-5 h-5 bg-blue-600"></div>
+            </div>
+
+            <div id="zone-bank" class="scratch-zone locked w-44 sm:w-52 h-24 sm:h-28 flex flex-col items-center justify-center p-2">
+              <!-- Contenu sous le grattage -->
+              <div class="flex flex-col items-center justify-center text-slate-900">
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-800">Score Banque</span>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span id="bank-cards-preview" class="text-xs font-bold text-slate-500"></span>
+                  <span id="bank-score-text" class="text-4xl sm:text-5xl font-black text-slate-900 leading-none">--</span>
+                </div>
+              </div>
+              <canvas id="canvas-bank" class="scratch-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Règle droite -->
+          <div class="order-3 text-center md:text-right bg-black/25 rounded-xl p-2.5 border border-white/10">
+            <p class="text-[11px] sm:text-xs leading-snug text-emerald-50 font-medium">
+              Si vous découvrez <strong class="text-yellow-300 text-sm">21</strong> sous l'un de vos jeux, vous <strong class="text-yellow-300">DOUBLEZ</strong> le gain associé ! 🔥
+            </p>
+          </div>
+        </div>
+
+        <!-- SÉPARATEUR "VOS JEUX" -->
+        <div class="relative z-10 flex items-center justify-center gap-3 mb-4">
+          <div class="h-px flex-1 bg-gradient-to-r from-transparent via-yellow-300/50 to-yellow-300/80"></div>
+          <span class="font-blackjack text-sm sm:text-base font-bold tracking-widest text-yellow-200 drop-shadow">▼ VOS JEUX ▼</span>
+          <div class="h-px flex-1 bg-gradient-to-l from-transparent via-yellow-300/50 to-yellow-300/80"></div>
+        </div>
+
+        <!-- LES 4 JEUX À GRATTER -->
+        <div id="hands-grid" class="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <!-- Générés dynamiquement par JavaScript -->
+        </div>
+
+        <!-- BARRE D'ACTION PENDANT LE GRATTAGE -->
+        <div id="scratch-controls" class="hidden relative z-10 mt-5 flex flex-wrap items-center justify-center gap-3">
+          <p id="scratch-hint" class="text-xs sm:text-sm font-semibold text-emerald-100 bg-black/35 px-4 py-2 rounded-full border border-white/10">
+            🪙 Gratte la <strong class="text-yellow-300">BANQUE</strong> et tes <strong class="text-yellow-300">4 JEUX</strong> avec la souris ou le doigt !
+          </p>
+          <button id="reveal-all-btn" class="px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold bg-yellow-400/20 hover:bg-yellow-400/35 text-yellow-200 border border-yellow-400/60 transition cursor-pointer">
+            ⚡ Tout gratter
+          </button>
+        </div>
+
+        <!-- BANNIÈRE DE RÉSULTAT FINAL (APPARAÎT UNE FOIS TOUT GRATTÉ) -->
+        <div id="result-banner" class="hidden relative z-20 mt-5 rounded-2xl p-4 sm:p-5 text-center border-2 shadow-2xl animate-pop">
+          <h3 id="result-title" class="text-2xl sm:text-3xl font-black tracking-wide uppercase"></h3>
+          <p id="result-subtitle" class="text-sm sm:text-base font-semibold mt-1"></p>
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <button id="play-again-btn" class="px-6 py-3 rounded-xl font-black text-sm sm:text-base text-slate-950 bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 hover:brightness-110 active:scale-95 transition shadow-lg cursor-pointer">
+              🎫 NOUVEAU TICKET
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- PIED DE TICKET (NUL SI DÉCOUVERT + CODE BARRES) -->
+      <div class="bg-[#120905] px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-t border-amber-900/60">
+        <!-- Easter egg grattable : NUL SI DÉCOUVERT -->
+        <div id="zone-easter" class="scratch-zone w-44 h-10 rounded-lg border border-amber-700/70 bg-amber-100 flex items-center justify-center">
+          <span class="text-[10px] font-black text-red-700 text-center leading-tight px-1">🤡 Curieux ! Bois 1 gorgée !</span>
+          <canvas id="canvas-easter" class="scratch-canvas"></canvas>
+        </div>
+
+        <div class="text-[10px] text-amber-200/50 text-center hidden sm:block">
+          L'abus d'alcool est dangereux pour la santé • Jouez avec modération
+        </div>
+
+        <!-- Faux code-barres + N° de série -->
+        <div class="flex items-center gap-2 bg-white/90 px-2.5 py-1 rounded">
+          <div class="fake-barcode w-24 h-6"></div>
+          <span id="ticket-serial" class="text-xs font-mono font-black text-slate-900">042</span>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    /* ==========================================================================
+       1. SYNTHÉTISEUR AUDIO WEB (ZÉRO FICHIER EXTERNE, 100% AUTONOME)
+       ========================================================================== */
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+      lastScratchSound: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      // Petit bruit granuleux de pièce qui gratte le foil
+      playScratch() {
+        if (!this.enabled) return;
+        const now = performance.now();
+        if (now - this.lastScratchSound < 55) return;
+        this.lastScratchSound = now;
+
+        this.init();
+        if (!this.ctx) return;
+
+        try {
+          const bufferSize = this.ctx.sampleRate * 0.045;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * 0.35;
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1800 + Math.random() * 900;
+          filter.Q.value = 1.5;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.045);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+        } catch (e) {}
+      },
+
+      // Son de zone révélée
+      playReveal(type = 'neutral') {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        try {
+          const t = this.ctx.currentTime;
+          if (type === 'blackjack') {
+            // Accord festif ascendant pour 21 !
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, t + idx * 0.07);
+              gain.gain.setValueAtTime(0.18, t + idx * 0.07);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.07 + 0.35);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t + idx * 0.07);
+              osc.stop(t + idx * 0.07 + 0.36);
+            });
+          } else if (type === 'win') {
+            // Ding gagnant
+            [587.33, 880].forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, t + idx * 0.08);
+              gain.gain.setValueAtTime(0.16, t + idx * 0.08);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.08 + 0.28);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t + idx * 0.08);
+              osc.stop(t + idx * 0.08 + 0.3);
+            });
+          } else if (type === 'lose') {
+            // Petit son grave pour défaite
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(190, t);
+            osc.frequency.exponentialRampToValueAtTime(110, t + 0.3);
+            gain.gain.setValueAtTime(0.1, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.33);
+          } else {
+            // Pop doux
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(420, t);
+            osc.frequency.exponentialRampToValueAtTime(620, t + 0.08);
+            gain.gain.setValueAtTime(0.1, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.11);
+          }
+        } catch (e) {}
+      }
+    };
+
+    /* ==========================================================================
+       2. ÉTAT DU JEU & SYSTÈME DE MISE
+       ========================================================================== */
+    const state = {
+      bet: 2,
+      balance: 0,
+      keepTotal: true,
+      ticketActive: false,
+      ticketFinished: false,
+      bankScore: 0,
+      bankRevealed: false,
+      easterRevealed: false,
+      hands: [], // [{ id, score, cardsLabel, baseGain, revealed, evaluated }]
+      scratchControllers: {}
+    };
+
+    // Éléments DOM
+    const balanceBox = document.getElementById('balance-box');
+    const balanceLabel = document.getElementById('balance-label');
+    const balanceValue = document.getElementById('balance-value');
+    const toggleTotalBtn = document.getElementById('toggle-total-btn');
+    const resetBalanceBtn = document.getElementById('reset-balance-btn');
+    const soundToggleBtn = document.getElementById('sound-toggle-btn');
+
+    const betPanel = document.getElementById('bet-panel');
+    const customBetInput = document.getElementById('custom-bet-input');
+    const buyTicketBtn = document.getElementById('buy-ticket-btn');
+    const betTierBadge = document.getElementById('bet-tier-badge');
+    const ticketPriceBadge = document.getElementById('ticket-price-badge');
+    const maxPrizeDisplay = document.getElementById('max-prize-display');
+    const inlineToast = document.getElementById('inline-toast');
+
+    const zoneBank = document.getElementById('zone-bank');
+    const bankScoreText = document.getElementById('bank-score-text');
+    const bankCardsPreview = document.getElementById('bank-cards-preview');
+    const handsGrid = document.getElementById('hands-grid');
+    const scratchControls = document.getElementById('scratch-controls');
+    const revealAllBtn = document.getElementById('reveal-all-btn');
+    const resultBanner = document.getElementById('result-banner');
+    const resultTitle = document.getElementById('result-title');
+    const resultSubtitle = document.getElementById('result-subtitle');
+    const playAgainBtn = document.getElementById('play-again-btn');
+    const ticketSerial = document.getElementById('ticket-serial');
+
+    /* ==========================================================================
+       3. GESTION DU BILAN & DES MISES
+       ========================================================================== */
+    function showToast(msg) {
+      inlineToast.textContent = msg;
+      inlineToast.classList.remove('hidden');
+      setTimeout(() => inlineToast.classList.add('hidden'), 2600);
+    }
+
+    function updateBalanceUI() {
+      const absVal = Math.abs(state.balance);
+      balanceValue.textContent = `${absVal} 🍺`;
+
+      if (state.balance > 0) {
+        balanceLabel.textContent = 'À Distribuer';
+        balanceBox.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-emerald-400/60 bg-emerald-900/60 transition-colors';
+        balanceLabel.className = 'text-xs font-bold text-emerald-300 uppercase tracking-wider';
+      } else if (state.balance < 0) {
+        balanceLabel.textContent = 'À Boire';
+        balanceBox.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-red-400/60 bg-red-900/60 transition-colors';
+        balanceLabel.className = 'text-xs font-bold text-red-300 uppercase tracking-wider';
+      } else {
+        balanceLabel.textContent = 'Équilibre';
+        balanceBox.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-slate-600 bg-slate-800/80 transition-colors';
+        balanceLabel.className = 'text-xs font-semibold text-slate-300 uppercase tracking-wider';
+      }
+    }
+
+    function setBet(val) {
+      const parsed = Math.max(1, Math.min(10, parseInt(val) || 0));
+      state.bet = parsed;
+
+      // Mise à jour visuelle du ticket selon la mise
+      ticketPriceBadge.textContent = `${state.bet}🍺`;
+      buyTicketBtn.textContent = `ACHETER LE TICKET (${state.bet} 🍺)`;
+
+      // Gain max théorique affiché (ex: 4 mains ou gros 21 doublé)
+      const maxTheoretical = state.bet * 12;
+      maxPrizeDisplay.textContent = `${maxTheoretical} GORGÉES`;
+
+      if (state.bet <= 2) {
+        betTierBadge.textContent = 'Ticket Classique';
+        betTierBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else if (state.bet <= 5) {
+        betTierBadge.textContent = 'Ticket VIP 🔥';
+        betTierBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40';
+      } else {
+        betTierBadge.textContent = 'High Roller 💀';
+        betTierBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-300 border border-rose-500/50';
+      }
+    }
+
+    // Boutons de mise rapide
+    document.querySelectorAll('.bet-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.ticketActive) return;
+        document.querySelectorAll('.bet-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        customBetInput.value = '';
+        setBet(btn.dataset.bet);
+      });
+    });
+
+    // Mise personnalisée
+    customBetInput.addEventListener('input', (e) => {
+      if (state.ticketActive) return;
+      document.querySelectorAll('.bet-pill').forEach(b => b.classList.remove('active'));
+      let v = parseInt(e.target.value);
+      if (v > 10) { v = 10; e.target.value = 10; }
+      if (v >= 1) setBet(v);
+    });
+
+    toggleTotalBtn.addEventListener('click', () => {
+      state.keepTotal = !state.keepTotal;
+      toggleTotalBtn.textContent = state.keepTotal ? 'Total : ON' : 'Total : OFF';
+      toggleTotalBtn.className = state.keepTotal
+        ? 'px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600/80 hover:bg-emerald-500 text-white border border-emerald-400/40 transition cursor-pointer'
+        : 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-300 border border-slate-500 transition cursor-pointer';
+    });
+
+    resetBalanceBtn.addEventListener('click', () => {
+      state.balance = 0;
+      updateBalanceUI();
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      SoundFX.enabled = !SoundFX.enabled;
+      soundToggleBtn.textContent = SoundFX.enabled ? '🔊' : '🔇';
+    });
+
+    /* ==========================================================================
+       4. GÉNÉRATEUR DE TICKET & PROBABILITÉS ÉQUILIBRÉES
+       ========================================================================== */
+    // Génère une paire de cartes plausible pour un score donné (12..21)
+    function generateCardPairLabel(score) {
+      const suits = ['♠', '♥', '♦', '♣'];
+      const s1 = suits[Math.floor(Math.random() * 4)];
+      const s2 = suits[Math.floor(Math.random() * 4)];
+      if (score === 21) return `A${s1} + K${s2}`;
+      if (score === 20) return `K${s1} + Q${s2}`;
+      const c1 = Math.min(10, Math.max(2, score - Math.floor(Math.random() * 5 + 6)));
+      const c2 = score - c1;
+      const fmt = v => (v === 10 ? ['10', 'J', 'Q', 'K'][Math.floor(Math.random() * 4)] : v === 11 ? 'A' : v);
+      return `${fmt(c1)}${s1} + ${fmt(c2)}${s2}`;
+    }
+
+    // Tire un gain associé proportionnel à la mise
+    function rollAssociatedGain(bet, isWinningHand) {
+      // Multiplicateurs possibles sur chaque jeu
+      const r = Math.random();
+      let mult = 1;
+      if (isWinningHand) {
+        if (r < 0.48) mult = 0.5;
+        else if (r < 0.78) mult = 1;
+        else if (r < 0.92) mult = 1.5;
+        else if (r < 0.98) mult = 2;
+        else mult = 3;
+      } else {
+        // Les mains perdantes peuvent afficher de gros appâts (comme sur les vrais tickets FDJ !)
+        if (r < 0.35) mult = 1;
+        else if (r < 0.65) mult = 2;
+        else if (r < 0.85) mult = 3;
+        else mult = 5;
+      }
+      return Math.max(1, Math.round(bet * mult));
+    }
+
+    function generateTicketData() {
+      // Score de la banque entre 15 et 20 (pondéré autour de 17-19)
+      const bankPool = [15, 16, 17, 17, 18, 18, 18, 19, 19, 20];
+      state.bankScore = bankPool[Math.floor(Math.random() * bankPool.length)];
+      state.bankRevealed = false;
+      state.easterRevealed = false;
+      state.ticketFinished = false;
+
+      // On génère 4 jeux. Environ 55% des tickets ont au moins 1 main gagnante.
+      state.hands = [];
+      for (let i = 0; i < 4; i++) {
+        const roll = Math.random();
+        let score;
+        if (roll < 0.065) {
+          // ~6.5% de chance de tirer un 21 (Blackjack doublé !)
+          score = 21;
+        } else if (roll < 0.30 && state.bankScore < 20) {
+          // Main gagnante (entre bank+1 et 20)
+          score = state.bankScore + 1 + Math.floor(Math.random() * (20 - state.bankScore));
+        } else {
+          // Main perdante ou égale (12 à bankScore)
+          score = 12 + Math.floor(Math.random() * (state.bankScore - 11));
+        }
+
+        const willWin = score > state.bankScore || score === 21;
+        const baseGain = rollAssociatedGain(state.bet, willWin);
+
+        state.hands.push({
+          id: i,
+          score,
+          cardsLabel: generateCardPairLabel(score),
+          baseGain,
+          revealed: false,
+          evaluated: false
+        });
+      }
+
+      // Numéro de ticket aléatoire
+      ticketSerial.textContent = String(Math.floor(Math.random() * 900) + 100);
+    }
+
+    /* ==========================================================================
+       5. MOTEUR DE GRATTAGE CANVAS (SOURIS + TACTILE + FOIL MÉTALLIQUE)
+       ========================================================================== */
+    function spawnScratchSpark(x, y) {
+      if (Math.random() > 0.38) return;
+      const spark = document.createElement('div');
+      spark.className = 'scratch-spark';
+      spark.style.left = `${x}px`;
+      spark.style.top = `${y}px`;
+      spark.style.background = Math.random() > 0.5 ? '#fde047' : '#e2e8f0';
+      document.body.appendChild(spark);
+
+      const dx = (Math.random() - 0.5) * 36;
+      const dy = (Math.random() - 0.2) * 32;
+      spark.animate([
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.2)`, opacity: 0 }
+      ], { duration: 360, easing: 'ease-out' }).onfinish = () => spark.remove();
+    }
+
+    function createScratchLayer(canvas, options) {
+      const { labelTop, labelBottom, theme = 'gold', onReveal } = options;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      let isDrawing = false;
+      let isRevealed = false;
+      let lastPoint = null;
+      let scratchSteps = 0;
+
+      function initFoil() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const width = Math.max(100, Math.floor(rect.width));
+        const height = Math.max(40, Math.floor(rect.height));
+        canvas.width = width;
+        canvas.height = height;
+        canvas.classList.remove('revealed');
+        isRevealed = false;
+        scratchSteps = 0;
+
+        ctx.globalCompositeOperation = 'source-over';
+
+        // Dégradé métallique réaliste (Or pour les jeux, Argent/Bronze pour Easter Egg)
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        if (theme === 'gold') {
+          grad.addColorStop(0, '#fde047');
+          grad.addColorStop(0.28, '#ca8a04');
+          grad.addColorStop(0.52, '#fef08a');
+          grad.addColorStop(0.78, '#a16207');
+          grad.addColorStop(1, '#eab308');
+        } else if (theme === 'bank') {
+          grad.addColorStop(0, '#fef08a');
+          grad.addColorStop(0.3, '#d97706');
+          grad.addColorStop(0.55, '#fde68a');
+          grad.addColorStop(0.85, '#b45309');
+          grad.addColorStop(1, '#f59e0b');
+        } else {
+          grad.addColorStop(0, '#9ca3af');
+          grad.addColorStop(0.5, '#d1d5db');
+          grad.addColorStop(1, '#6b7280');
+        }
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Motif hachuré subtil façon vernis à gratter FDJ
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 2;
+        for (let i = -height; i < width + height; i += 12) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i - height, height);
+          ctx.stroke();
+        }
+
+        // Petit cadre intérieur gravé
+        ctx.strokeStyle = 'rgba(113, 63, 18, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(5, 5, width - 10, height - 10);
+
+        // Texte imprimé sur la couche à gratter
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (labelTop) {
+          ctx.font = theme === 'silver' ? '900 11px Inter, sans-serif' : '900 17px "Cinzel Decorative", serif';
+          ctx.fillStyle = theme === 'silver' ? '#1f2937' : '#451a03';
+          ctx.fillText(labelTop, width / 2, labelBottom ? height * 0.42 : height * 0.5);
+        }
+        if (labelBottom) {
+          ctx.font = '800 11px Inter, sans-serif';
+          ctx.fillStyle = 'rgba(69, 26, 3, 0.8)';
+          ctx.fillText(labelBottom, width / 2, height * 0.72);
+        }
+      }
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height),
+          clientX,
+          clientY
+        };
+      }
+
+      function scratchAt(pos) {
+        if (isRevealed) return;
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const brushRadius = Math.max(15, Math.min(24, canvas.width * 0.13));
+        ctx.lineWidth = brushRadius * 2;
+
+        ctx.beginPath();
+        if (lastPoint) {
+          ctx.moveTo(lastPoint.x, lastPoint.y);
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+        } else {
+          ctx.arc(pos.x, pos.y, brushRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        lastPoint = pos;
+        SoundFX.playScratch();
+        spawnScratchSpark(pos.clientX, pos.clientY);
+
+        scratchSteps++;
+        if (scratchSteps % 7 === 0) {
+          checkScratchProgress();
+        }
+      }
+
+      function checkScratchProgress() {
+        if (isRevealed) return;
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let cleared = 0;
+        const totalSamples = Math.floor(imgData.length / 16); // Échantillonnage rapide 1 pixel sur 4
+        for (let i = 3; i < imgData.length; i += 16) {
+          if (imgData[i] < 128) cleared++;
+        }
+        const ratio = cleared / totalSamples;
+        if (ratio >= 0.48) {
+          revealNow();
+        }
+      }
+
+      function revealNow() {
+        if (isRevealed) return;
+        isRevealed = true;
+        isDrawing = false;
+        canvas.classList.add('revealed');
+        if (typeof onReveal === 'function') onReveal();
+      }
+
+      // Événements Souris + Tactile
+      const onStart = (e) => {
+        if (isRevealed) return;
+        e.preventDefault();
+        isDrawing = true;
+        lastPoint = null;
+        scratchAt(getPos(e));
+      };
+      const onMove = (e) => {
+        if (!isDrawing || isRevealed) return;
+        e.preventDefault();
+        scratchAt(getPos(e));
+      };
+      const onEnd = () => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        lastPoint = null;
+        checkScratchProgress();
+      };
+
+      canvas.onmousedown = onStart;
+      canvas.onmousemove = onMove;
+      window.addEventListener('mouseup', onEnd);
+
+      canvas.ontouchstart = onStart;
+      canvas.ontouchmove = onMove;
+      canvas.ontouchend = onEnd;
+
+      initFoil();
+
+      return {
+        revealNow,
+        reset: initFoil,
+        isRevealed: () => isRevealed
+      };
+    }
+
+    /* ==========================================================================
+       6. CONSTRUCTION DU TICKET & ÉVALUATION DES GAINS
+       ========================================================================== */
+    function renderHandsHTML() {
+      handsGrid.innerHTML = '';
+      for (let i = 0; i < 4; i++) {
+        const hand = state.hands[i] || { score: '--', cardsLabel: '', baseGain: 0 };
+        const cardEl = document.createElement('div');
+        cardEl.id = `zone-hand-${i}`;
+        cardEl.className = `scratch-zone ${state.ticketActive ? '' : 'locked'} h-32 sm:h-36 flex flex-col items-center justify-between p-2.5`;
+
+        cardEl.innerHTML = `
+          <div class="w-full flex items-center justify-between">
+            <span class="text-[10px] font-black uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-md">Jeu ${i + 1}</span>
+            <span id="hand-badge-${i}" class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded hidden"></span>
+          </div>
+
+          <div class="flex flex-col items-center">
+            <span id="hand-cards-${i}" class="text-[11px] font-bold text-slate-500 leading-none mb-0.5">${hand.cardsLabel}</span>
+            <span id="hand-score-${i}" class="text-3xl sm:text-4xl font-black text-slate-900 leading-none">${hand.score}</span>
+          </div>
+
+          <div class="w-full flex items-center justify-center gap-1.5 bg-slate-900/90 text-yellow-300 rounded-lg py-1 px-2 shadow-inner">
+            <span class="text-[10px] font-bold uppercase text-slate-300">Gain :</span>
+            <span id="hand-gain-${i}" class="text-xs sm:text-sm font-black">${hand.baseGain} 🍺</span>
+          </div>
+
+          <canvas id="canvas-hand-${i}" class="scratch-canvas"></canvas>
+        `;
+        handsGrid.appendChild(cardEl);
+      }
+    }
+
+    function evaluateRevealedHands() {
+      if (!state.bankRevealed) return;
+
+      state.hands.forEach((hand, i) => {
+        if (!hand.revealed || hand.evaluated) return;
+        hand.evaluated = true;
+
+        const zoneEl = document.getElementById(`zone-hand-${i}`);
+        const badgeEl = document.getElementById(`hand-badge-${i}`);
+        const gainEl = document.getElementById(`hand-gain-${i}`);
+
+        if (hand.score === 21) {
+          const doubled = hand.baseGain * 2;
+          zoneEl.classList.add('is-blackjack');
+          badgeEl.textContent = '21 • x2 🔥';
+          badgeEl.className = 'text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-yellow-400 text-slate-950';
+          gainEl.textContent = `${doubled} 🍺 (x2!)`;
+          SoundFX.playReveal('blackjack');
+        } else if (hand.score > state.bankScore) {
+          zoneEl.classList.add('is-winner');
+          badgeEl.textContent = 'GAGNÉ ✓';
+          badgeEl.className = 'text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500 text-white';
+          SoundFX.playReveal('win');
+        } else {
+          zoneEl.classList.add('is-loser');
+          badgeEl.textContent = 'PERDU';
+          badgeEl.className = 'text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-300 text-slate-600';
+          SoundFX.playReveal('neutral');
+        }
+      });
+
+      checkTicketCompletion();
+    }
+
+    function checkTicketCompletion() {
+      if (state.ticketFinished) return;
+      const allHandsRevealed = state.hands.every(h => h.revealed);
+      if (!state.bankRevealed || !allHandsRevealed) return;
+
+      state.ticketFinished = true;
+      state.ticketActive = false;
+      scratchControls.classList.add('hidden');
+
+      // Calcul du total gagné (à distribuer)
+      let totalWon = 0;
+      let winningCount = 0;
+      let hasBlackjack = false;
+
+      state.hands.forEach(h => {
+        if (h.score === 21) {
+          totalWon += h.baseGain * 2;
+          winningCount++;
+          hasBlackjack = true;
+        } else if (h.score > state.bankScore) {
+          totalWon += h.baseGain;
+          winningCount++;
+        }
+      });
+
+      // Mise à jour du bilan global
+      if (totalWon > 0) {
+        state.balance += totalWon;
+        updateBalanceUI();
+      }
+
+      // Affichage du bandeau résultat
+      resultBanner.classList.remove('hidden');
+
+      if (totalWon > 0) {
+        resultBanner.className = 'relative z-20 mt-5 rounded-2xl p-4 sm:p-5 text-center border-2 border-emerald-400 bg-emerald-950/90 shadow-2xl animate-pop';
+        resultTitle.className = 'text-2xl sm:text-3xl font-black tracking-wide uppercase text-yellow-300';
+        resultTitle.textContent = hasBlackjack ? `🔥 BLACKJACK ! +${totalWon} GORGÉES !` : `🎉 GAGNÉ ! +${totalWon} GORGÉES !`;
+        resultSubtitle.className = 'text-sm sm:text-base font-semibold mt-1 text-emerald-100';
+        resultSubtitle.textContent = `${winningCount} jeu${winningCount > 1 ? 'x' : ''} bat${winningCount > 1 ? 'tent' : ''} la Banque (${state.bankScore}). Tu distribues ${totalWon} gorgées (Mise payée : ${state.bet} 🍺).`;
+        SoundFX.playReveal(hasBlackjack ? 'blackjack' : 'win');
+      } else {
+        resultBanner.className = 'relative z-20 mt-5 rounded-2xl p-4 sm:p-5 text-center border-2 border-red-500/80 bg-red-950/90 shadow-2xl animate-pop';
+        resultTitle.className = 'text-2xl sm:text-3xl font-black tracking-wide uppercase text-red-400';
+        resultTitle.textContent = `💀 TICKET PERDANT !`;
+        resultSubtitle.className = 'text-sm sm:text-base font-semibold mt-1 text-red-100';
+        resultSubtitle.textContent = `Aucun jeu ne dépasse la Banque (${state.bankScore}). Tu bois ta mise de ${state.bet} gorgée${state.bet > 1 ? 's' : ''} !`;
+        SoundFX.playReveal('lose');
+      }
+
+      // Réactive le panneau de mise pour le prochain ticket
+      betPanel.classList.remove('opacity-50', 'pointer-events-none');
+    }
+
+    /* ==========================================================================
+       7. LANCEMENT D'UN NOUVEAU TICKET
+       ========================================================================== */
+    function initIdleTicket() {
+      bankScoreText.textContent = '??';
+      bankCardsPreview.textContent = '';
+      zoneBank.classList.add('locked');
+      renderHandsHTML();
+
+      // Initialise les couches foil en mode aperçu verrouillé
+      requestAnimationFrame(() => {
+        createScratchLayer(document.getElementById('canvas-bank'), {
+          labelTop: 'BANQUE',
+          labelBottom: 'ACHÈTE LE TICKET',
+          theme: 'bank'
+        });
+        for (let i = 0; i < 4; i++) {
+          createScratchLayer(document.getElementById(`canvas-hand-${i}`), {
+            labelTop: `JEU ${i + 1}`,
+            labelBottom: 'SCORE & GAIN',
+            theme: 'gold'
+          });
+        }
+        createScratchLayer(document.getElementById('canvas-easter'), {
+          labelTop: 'NUL SI DÉCOUVERT',
+          theme: 'silver'
+        });
+      });
+    }
+
+    function startNewTicket() {
+      if (!state.bet || state.bet < 1 || state.bet > 10) {
+        showToast('Choisis une mise valide entre 1 et 10 gorgées !');
+        return;
+      }
+
+      SoundFX.init();
+      SoundFX.playReveal('neutral');
+
+      // Déduit la mise du bilan
+      if (!state.keepTotal) state.balance = 0;
+      state.balance -= state.bet;
+      updateBalanceUI();
+
+      state.ticketActive = true;
+      generateTicketData();
+
+      // Cache le résultat précédent et verrouille le panneau de mise pendant le grattage
+      resultBanner.classList.add('hidden');
+      scratchControls.classList.remove('hidden');
+      betPanel.classList.add('opacity-50', 'pointer-events-none');
+
+      // Met à jour la banque
+      zoneBank.classList.remove('locked', 'is-winner', 'is-loser');
+      bankScoreText.textContent = state.bankScore;
+      bankCardsPreview.textContent = generateCardPairLabel(state.bankScore);
+
+      // Génère les 4 cartes de jeu
+      renderHandsHTML();
+
+      // Attache les contrôleurs de grattage
+      requestAnimationFrame(() => {
+        state.scratchControllers = {};
+
+        state.scratchControllers.bank = createScratchLayer(document.getElementById('canvas-bank'), {
+          labelTop: 'BANQUE',
+          labelBottom: '🪙 GRATTER ICI',
+          theme: 'bank',
+          onReveal: () => {
+            state.bankRevealed = true;
+            SoundFX.playReveal('neutral');
+            evaluateRevealedHands();
+          }
+        });
+
+        for (let i = 0; i < 4; i++) {
+          state.scratchControllers[`hand_${i}`] = createScratchLayer(document.getElementById(`canvas-hand-${i}`), {
+            labelTop: `JEU ${i + 1}`,
+            labelBottom: '🪙 SCORE + GAIN',
+            theme: 'gold',
+            onReveal: () => {
+              state.hands[i].revealed = true;
+              if (state.bankRevealed) {
+                evaluateRevealedHands();
+              } else {
+                SoundFX.playReveal('neutral');
+              }
+            }
+          });
+        }
+
+        // Easter Egg "Nul si découvert"
+        state.scratchControllers.easter = createScratchLayer(document.getElementById('canvas-easter'), {
+          labelTop: 'NUL SI DÉCOUVERT',
+          theme: 'silver',
+          onReveal: () => {
+            if (!state.easterRevealed) {
+              state.easterRevealed = true;
+              state.balance -= 1;
+              updateBalanceUI();
+              SoundFX.playReveal('lose');
+            }
+          }
+        });
+      });
+    }
+
+    // Bouton Acheter le ticket
+    buyTicketBtn.addEventListener('click', startNewTicket);
+
+    // Bouton "Tout gratter"
+    revealAllBtn.addEventListener('click', () => {
+      if (!state.ticketActive) return;
+      if (state.scratchControllers.bank) state.scratchControllers.bank.revealNow();
+      for (let i = 0; i < 4; i++) {
+        if (state.scratchControllers[`hand_${i}`]) {
+          state.scratchControllers[`hand_${i}`].revealNow();
+        }
+      }
+    });
+
+    // Bouton "Nouveau Ticket" après la fin d'une partie
+    playAgainBtn.addEventListener('click', () => {
+      resultBanner.classList.add('hidden');
+      betPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      startNewTicket();
+    });
+
+    // Initialisation au chargement de la page
+    window.addEventListener('load', () => {
+      setBet(2);
+      updateBalanceUI();
+      initIdleTicket();
+    });
+  </script>
+</body>
+</html>
